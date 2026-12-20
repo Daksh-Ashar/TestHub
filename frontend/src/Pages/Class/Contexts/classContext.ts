@@ -16,6 +16,8 @@ export interface Participant {
 
 export interface ClassContextType {
   classes: Class[];
+  classesLoading: boolean;
+  classesError: string | null;
   loading: boolean;
   fetchClasses: () => Promise<void>;
   fetchParticipants: (classId: string) => Promise<Participant[]>;

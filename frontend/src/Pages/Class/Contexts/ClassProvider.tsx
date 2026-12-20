@@ -9,17 +9,21 @@ import {
 
 export const ClassProvider = ({ children }: { children: ReactNode }) => {
   const [classes, setClasses] = useState<Class[]>([]);
+  const [classesLoading, setClassesLoading] = useState(true);
+  const [classesError, setClassesError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const fetchClasses = useCallback(async () => {
     try {
-      setLoading(true);
+      setClassesLoading(true);
+      setClassesError(null);
       const res = await api.get<Class[]>("/classes/my");
       setClasses(res.data);
     } catch (err) {
       console.error("Fetch classes failed", err);
+      setClassesError("Unable to load class details. Please try again.");
     } finally {
-      setLoading(false);
+      setClassesLoading(false);
     }
   }, []);
 
@@ -59,12 +63,22 @@ export const ClassProvider = ({ children }: { children: ReactNode }) => {
   const value = useMemo<ClassContextType>(
     () => ({
       classes,
+      classesLoading,
+      classesError,
       loading,
       fetchClasses,
       createClass,
       fetchParticipants,
     }),
-    [classes, loading, fetchClasses, createClass, fetchParticipants],
+    [
+      classes,
+      classesLoading,
+      classesError,
+      loading,
+      fetchClasses,
+      createClass,
+      fetchParticipants,
+    ],
   );
 
   return (
