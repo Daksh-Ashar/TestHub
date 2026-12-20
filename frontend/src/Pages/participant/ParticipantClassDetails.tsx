@@ -30,7 +30,8 @@ const ParticipantClassDetails = () => {
 
   const navigate = useNavigate();
 
-  const { classes, fetchClasses } = useContext(ClassContext)!;
+  const { classes, classesLoading, classesError, fetchClasses } =
+    useContext(ClassContext)!;
 
   useEffect(() => {
     if (classId) {
@@ -113,6 +114,30 @@ const ParticipantClassDetails = () => {
     ],
     [navigate, classId],
   );
+
+  if (classesLoading) {
+    return (
+      <div className="p-5" role="status">
+        Loading class details...
+      </div>
+    );
+  }
+
+  if (classesError) {
+    return (
+      <div className="p-5" role="alert">
+        <p>{classesError}</p>
+        <button
+          type="button"
+          className="mt-3 rounded bg-brand-600 px-4 py-2 text-white hover:bg-brand-700 disabled:opacity-60"
+          onClick={() => void fetchClasses()}
+          disabled={classesLoading}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
 
   if (!cls) {
     return <div className="p-5">Class not found</div>;
