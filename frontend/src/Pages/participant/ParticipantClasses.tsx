@@ -1,10 +1,18 @@
-
 import { useParticipantClasses } from "./hooks/useParticipentClasses";
 
-
-
 const ParticipantClasses = () => {
-  const { classes, classCode, setClassCode, loading, joining, showJoinForm, setShowJoinForm, handleJoin, navigate } = useParticipantClasses();
+  const {
+    classes,
+    classCode,
+    updateClassCode,
+    loading,
+    joining,
+    joinError,
+    showJoinForm,
+    setShowJoinForm,
+    handleJoin,
+    navigate,
+  } = useParticipantClasses();
 
   return (
     <div className="font-[Arial,sans-serif]">
@@ -35,10 +43,29 @@ const ParticipantClasses = () => {
                 type="text"
                 placeholder="Enter Class Code"
                 value={classCode}
-                onChange={(e) => setClassCode(e.target.value)}
+                onChange={(e) => {
+                  updateClassCode(
+                    e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""),
+                  );
+                }}
+                maxLength={6}
+                minLength={6}
+                pattern="[A-Z0-9]{6}"
+                autoCapitalize="characters"
+                autoComplete="off"
+                aria-describedby="join-code-help"
+                aria-invalid={Boolean(joinError)}
                 required
                 className="w-full border-b border-gray-400 px-2 py-2 outline-none focus:border-blue-600"
               />
+              <p id="join-code-help" className="text-sm text-slate-600">
+                Enter the 6-character code provided by your creator.
+              </p>
+              {joinError && (
+                <p className="text-sm text-red-700" role="alert">
+                  {joinError}
+                </p>
+              )}
               <div className="mt-1 flex justify-end gap-2.5">
                 <button
                   type="button"
@@ -66,9 +93,7 @@ const ParticipantClasses = () => {
               className="flex w-full flex-col items-stretch justify-between gap-3 rounded-md bg-white p-4 shadow-md sm:w-[260px]"
             >
               <h3 className="mb-2 text-lg font-semibold">{cls.name}</h3>
-              <p className="mb-2 text-sm text-[#255b8e]">
-                {cls.description}
-              </p>
+              <p className="mb-2 text-sm text-[#255b8e]">{cls.description}</p>
 
               <button
                 className="relative overflow-hidden rounded bg-gradient-to-r from-[#073A7C] via-[#1767AD] to-[#255B8E] px-4 py-2 font-medium text-white shadow-md transition hover:-translate-y-px hover:shadow-lg"
