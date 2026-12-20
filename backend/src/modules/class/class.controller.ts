@@ -26,7 +26,14 @@ export class ClassController {
     res: Response,
   ) {
     try {
-      const { joinCode } = req.body;
+      const joinCode: unknown = req.body?.joinCode;
+      if (typeof joinCode !== "string" || !/^[A-Z0-9]{6}$/.test(joinCode)) {
+        res.status(400).json({
+          message: "Join code must be 6 uppercase letters or numbers",
+        });
+        return;
+      }
+
       const participantId = new Types.ObjectId(req.user.userId);
       const cls = await ClassService.joinClass(participantId, joinCode);
       res.status(200).json(cls);
