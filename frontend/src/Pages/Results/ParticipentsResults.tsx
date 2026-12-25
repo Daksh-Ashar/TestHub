@@ -69,7 +69,7 @@ const ParticipentsResults = () => {
 
   return (
     <div>
-      <h2>Participant Results</h2>
+      <h2 className="mb-5 text-2xl font-semibold text-black">Results</h2>
 
       {error && (
         <p role="alert" className="mb-3 text-sm text-red-600">

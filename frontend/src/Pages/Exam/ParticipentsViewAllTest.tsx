@@ -72,28 +72,27 @@ const ParticipentViewAllTest = () => {
       cellRenderer: (params: ICellRendererParams<Test>) => {
         const test = params.data;
         if (!test) return null;
-        if (!test.isPublished) return "Not Published";
-
-        if (test.hasSubmitted) {
-          return (
-            <span className="block w-full text-center font-medium text-green-700">
-              Submitted
-            </span>
-          );
-        }
 
         return (
-          <button
-            type="button"
-            className="startTestBtnCls"
-            onClick={() =>
-              navigate(
-                `/participant/classes/${test.classId}/tests/${test._id}/instructions`,
-              )
-            }
-          >
-            Start Test
-          </button>
+          <div className="flex h-full w-full items-center justify-center">
+            {!test.isPublished ? (
+              "Not Published"
+            ) : test.hasSubmitted ? (
+              <span className="font-medium text-green-700">Submitted</span>
+            ) : (
+              <button
+                type="button"
+                className="startTestBtnCls"
+                onClick={() =>
+                  navigate(
+                    `/participant/classes/${test.classId}/tests/${test._id}/instructions`,
+                  )
+                }
+              >
+                Start Test
+              </button>
+            )}
+          </div>
         );
       },
     },
@@ -101,7 +100,7 @@ const ParticipentViewAllTest = () => {
 
   return (
     <div>
-      <h2>Participant View All Tests</h2>
+      <h2 className="mb-5 text-2xl font-semibold text-black">Tests</h2>
 
       {error && (
         <p role="alert" className="mb-3 text-sm text-red-600">

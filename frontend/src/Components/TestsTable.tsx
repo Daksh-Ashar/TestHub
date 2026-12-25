@@ -102,7 +102,7 @@ export default function TestsTable() {
             <div className="flex gap-2">
               <button
                 type="button"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-brand-700 hover:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                className="inline-flex h-10 w-10 items-center justify-center rounded bg-gradient-to-r from-[#073A7C] via-[#1767AD] to-[#255B8E] text-white shadow-md transition hover:-translate-y-px hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                 aria-label="Edit test"
                 title="Edit test"
                 onClick={() => setEditingTest(test)}
@@ -145,10 +145,21 @@ export default function TestsTable() {
       {/* Toolbar */}
       <div className="mb-2.5 flex h-11 items-center">
         <Link
-          className="inline-flex h-7 items-center justify-center rounded-md bg-brand-600 px-2 text-[11px] leading-none text-white hover:bg-brand-700"
+          aria-label="Create test"
+          title="Create test"
+          className="inline-flex h-10 w-10 items-center justify-center rounded bg-gradient-to-r from-[#073A7C] via-[#1767AD] to-[#255B8E] text-white shadow-md transition hover:-translate-y-px hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
           to={`/creator/classes/${classId}/tests/create`}
         >
-          Create Test
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
         </Link>
       </div>
 

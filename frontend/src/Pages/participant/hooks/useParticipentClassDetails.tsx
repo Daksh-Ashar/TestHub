@@ -91,16 +91,19 @@ export const useParticipentClassDetails = (classIdParam?: string) => {
           if (!test) return null;
 
           return (
-            <button
-              className="actionButtonCls"
-              onClick={() => {
-                navigate(
-                  `/participant/classes/${classId}/tests/${test._id}/instructions`,
-                );
-              }}
-            >
-              Start Test
-            </button>
+            <div className="flex h-full w-full items-center justify-center">
+              <button
+                type="button"
+                className="actionButtonCls"
+                onClick={() => {
+                  navigate(
+                    `/participant/classes/${classId}/tests/${test._id}/instructions`,
+                  );
+                }}
+              >
+                Start Test
+              </button>
+            </div>
           );
         },
       },
