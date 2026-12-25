@@ -6,27 +6,48 @@ import type { ColDef, ICellRendererParams } from "ag-grid-community";
 import DataGrid from "../../Components/DataGrid";
 import TestEditorDialog from "../../Components/TestEditorDialog";
 import { getApiErrorMessage } from "../../utils/apiError";
+import type { PaginatedResponse } from "../../Types/pagination.type";
 
 const CreatorViewAllTest = () => {
-  const [tests, setTests] = useState<Test[]>([]);
+  const [testData, setTestData] = useState<PaginatedResponse<Test> | null>(
+    null,
+  );
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [editingTest, setEditingTest] = useState<Test | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const fetchTests = async () => {
-      try {
-        const res = await api.get<Test[]>("/tests/testList");
-        setTests(res.data);
-      } catch (err: unknown) {
-        console.error("Fetch tests failed", err);
-        setError(
-          getApiErrorMessage(err, "Unable to load tests. Please try again."),
-        );
-      }
-    };
+    let cancelled = false;
+    void api
+      .get<PaginatedResponse<Test>>("/tests/testList", {
+        params: { page, pageSize },
+      })
+      .then((response) => {
+        if (!cancelled) {
+          setTestData(response.data);
+          setError("");
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(
+            getApiErrorMessage(err, "Unable to load tests. Please try again."),
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
-    fetchTests();
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [page, pageSize, refreshKey]);
+
+  const tests = testData?.records ?? [];
 
   const columnDefs = useMemo<ColDef<Test>[]>(
     () => [
@@ -81,7 +102,19 @@ const CreatorViewAllTest = () => {
 
       {error && (
         <p role="alert" className="mb-3 text-sm text-red-600">
-          {error}
+          {error}{" "}
+          <button
+            type="button"
+            className="underline"
+            onClick={() => {
+              setLoading(true);
+              setError("");
+              setRefreshKey((current) => current + 1);
+            }}
+            disabled={loading}
+          >
+            Try again
+          </button>
         </p>
       )}
       <DataGrid<Test>
@@ -89,16 +122,41 @@ const CreatorViewAllTest = () => {
         columnDefs={columnDefs}
         paginationPageSize={20}
         paginationPageSizeSelector={[20, 40, 60]}
+        serverPagination={{
+          page,
+          pageSize,
+          totalCount: testData?.totalCount ?? 0,
+          loading,
+          error: Boolean(error),
+          disabled: loading,
+          emptyMessage: "No tests found.",
+          onPageChange: (nextPage) => {
+            setLoading(true);
+            setError("");
+            setPage(nextPage);
+          },
+          onPageSizeChange: (size) => {
+            setLoading(true);
+            setError("");
+            setPageSize(size);
+            setPage(1);
+          },
+        }}
       />
       {editingTest && (
         <TestEditorDialog
           test={editingTest}
           onClose={() => setEditingTest(null)}
           onSaved={(updatedTest) => {
-            setTests((current) =>
-              current.map((test) =>
-                test._id === updatedTest._id ? updatedTest : test,
-              ),
+            setTestData((current) =>
+              current
+                ? {
+                    ...current,
+                    records: current.records.map((test) =>
+                      test._id === updatedTest._id ? updatedTest : test,
+                    ),
+                  }
+                : current,
             );
             setEditingTest(null);
           }}

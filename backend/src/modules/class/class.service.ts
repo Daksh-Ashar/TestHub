@@ -5,6 +5,10 @@ import { randomInt } from "node:crypto";
 import { ROLES } from "../../constants/roles.js";
 import type { Role } from "../../constants/roles.js";
 import { User } from "../user/User.js";
+import {
+  createPaginatedResponse,
+  type PaginationOptions,
+} from "../../utils/pagination.js";
 
 const JOIN_CODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 const JOIN_CODE_LENGTH = 6;
@@ -82,16 +86,35 @@ export class ClassService {
   static async getParticipants(
     creatorId: mongoose.Types.ObjectId,
     classId: string,
+    pagination: PaginationOptions,
   ) {
-    const cls = await ClassModel.findById(classId).populate(
-      "participants",
-      "name email",
+    const cls = await ClassModel.findById(classId).select(
+      "creatorId participants",
     );
     if (!cls) throw new Error("Class not found");
     if (cls.creatorId.toString() !== creatorId.toString()) {
       throw new Error("Not authorized to view participants of this class");
     }
-    return cls.participants;
+
+    const totalCount = cls.participants.length;
+    const participantIds = cls.participants.slice(
+      pagination.skip,
+      pagination.skip + pagination.pageSize,
+    );
+    const participants = await User.find({
+      _id: { $in: participantIds },
+    }).select("_id name email");
+    const participantById = new Map(
+      participants.map((participant) => [
+        participant._id.toString(),
+        participant,
+      ]),
+    );
+    const records = participantIds
+      .map((participantId) => participantById.get(participantId.toString()))
+      .filter((participant) => participant !== undefined);
+
+    return createPaginatedResponse(records, totalCount, pagination);
   }
 
   static async addParticipant(

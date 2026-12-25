@@ -6,6 +6,7 @@ import type { UserPayload } from "../../types/express.js";
 import type { CreateTestBody, UpdateTestBody } from "../../constants/roles.js";
 import { Types } from "mongoose";
 import { respondWithError } from "../../utils/errorResponse.js";
+import { parsePaginationParams } from "../../utils/pagination.js";
 
 const sanitizePlainText = (value: string) =>
   value
@@ -113,11 +114,20 @@ export const getTestByClassId = async (
 ) => {
   try {
     const { classId } = req.params;
+    const parsedPagination = parsePaginationParams(
+      req.query.page,
+      req.query.pageSize,
+    );
+    if ("error" in parsedPagination) {
+      res.status(400).json({ message: parsedPagination.error });
+      return;
+    }
 
     const tests = await TestService.getTestByClassId(
       classId,
       req.user!.userId,
       req.user!.role,
+      parsedPagination.pagination,
     );
     res.json(tests);
   } catch (error: unknown) {
@@ -127,10 +137,19 @@ export const getTestByClassId = async (
 
 export const getTestListByRole = async (req: AuthRequest, res: Response) => {
   try {
-    console.log("Controller - Fetching test list for user:", req.user);
+    const parsedPagination = parsePaginationParams(
+      req.query.page,
+      req.query.pageSize,
+    );
+    if ("error" in parsedPagination) {
+      res.status(400).json({ message: parsedPagination.error });
+      return;
+    }
+
     const tests = await TestService.getTestListByRole(
       req.user!.userId,
       req.user!.role,
+      parsedPagination.pagination,
     );
     res.json(tests);
   } catch (error: unknown) {

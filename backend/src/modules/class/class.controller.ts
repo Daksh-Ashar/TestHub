@@ -5,6 +5,7 @@ import type { CreateClassBody, JoinClassBody } from "../../constants/roles.js";
 import type { AuthenticatedRequestWithBody } from "../../types/express.js";
 import type { UserPayload } from "../../types/express.js";
 import { respondWithError } from "../../utils/errorResponse.js";
+import { parsePaginationParams } from "../../utils/pagination.js";
 
 const MAX_CLASS_NAME_LENGTH = 200;
 const MAX_DESCRIPTION_LENGTH = 500;
@@ -116,9 +117,19 @@ export class ClassController {
         return;
       }
 
+      const parsedPagination = parsePaginationParams(
+        req.query.page,
+        req.query.pageSize,
+      );
+      if ("error" in parsedPagination) {
+        res.status(400).json({ message: parsedPagination.error });
+        return;
+      }
+
       const participants = await ClassService.getParticipants(
         creatorId,
         classId,
+        parsedPagination.pagination,
       );
       res.status(200).json(participants);
     } catch (err: unknown) {

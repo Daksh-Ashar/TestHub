@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { PaginatedResponse } from "../../../Types/pagination.type";
 
 export interface Class {
   _id: string;
@@ -20,7 +21,11 @@ export interface ClassContextType {
   classesError: string | null;
   loading: boolean;
   fetchClasses: () => Promise<void>;
-  fetchParticipants: (classId: string) => Promise<Participant[]>;
+  fetchParticipants: (
+    classId: string,
+    page: number,
+    pageSize: number,
+  ) => Promise<PaginatedResponse<Participant>>;
   addParticipant: (classId: string, email: string) => Promise<Participant>;
   createClass: (name: string, description: string) => Promise<void>;
 }

@@ -4,13 +4,21 @@ import { ClassContext } from "../../Class/Contexts/classContext.js";
 import type { ColDef, ICellRendererParams } from "ag-grid-community";
 import api from "../../../api/axios.js";
 import type { Test } from "../../../Types/test.type.js";
+import type { PaginatedResponse } from "../../../Types/pagination.type.js";
+import { getApiErrorMessage } from "../../../utils/apiError.js";
 
 export const useParticipentClassDetails = (classIdParam?: string) => {
   const { classId: routeClassId } = useParams<{ classId: string }>();
   const classId = classIdParam ?? routeClassId;
   const [activeTab, setActiveTab] = useState<"details" | "tests">("details");
 
-  const [tests, setTests] = useState<Test[]>([]);
+  const [testData, setTestData] = useState<PaginatedResponse<Test> | null>(
+    null,
+  );
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [testsLoading, setTestsLoading] = useState(false);
+  const [testsError, setTestsError] = useState("");
 
   const navigate = useNavigate();
 
@@ -27,19 +35,30 @@ export const useParticipentClassDetails = (classIdParam?: string) => {
   const fetchTests = useCallback(async () => {
     if (!classId) return;
 
+    setTestsLoading(true);
+    setTestsError("");
     try {
-      const res = await api.get<Test[]>(`/tests/${classId}`);
-      const published = res.data.filter((test) => test.isPublished);
-      setTests(published);
-    } catch (err) {
-      console.error(err);
+      const response = await api.get<PaginatedResponse<Test>>(
+        `/tests/${classId}`,
+        { params: { page, pageSize } },
+      );
+      setTestData(response.data);
+    } catch (err: unknown) {
+      setTestsError(
+        getApiErrorMessage(err, "Unable to load tests. Please try again."),
+      );
+    } finally {
+      setTestsLoading(false);
     }
-  }, [classId]);
+  }, [classId, page, pageSize]);
 
   const onTestTabClick = useCallback(() => {
     setActiveTab("tests");
-    void fetchTests();
-  }, [fetchTests]);
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === "tests") void fetchTests();
+  }, [activeTab, fetchTests]);
 
   const columnDefs = useMemo<ColDef[]>(
     () => [
@@ -94,7 +113,14 @@ export const useParticipentClassDetails = (classIdParam?: string) => {
     activeTab,
     setActiveTab,
     onTestTabClick,
-    tests,
+    tests: testData?.records ?? [],
+    page,
+    pageSize,
+    setPage,
+    setPageSize,
+    testsLoading,
+    testsError,
+    fetchTests,
     columnDefs,
   };
 };

@@ -2,6 +2,10 @@ import { TestModel } from "./test.model.js";
 import { ClassModel } from "../class/class.model.js";
 import { SubmissionModel } from "../submission/submission.model.js";
 import { Types } from "mongoose";
+import {
+  createPaginatedResponse,
+  type PaginationOptions,
+} from "../../utils/pagination.js";
 
 export const createTest = async (
   title: string,
@@ -68,9 +72,16 @@ export const getTestByClassId = async (
   classId: string,
   userId: string,
   role: string,
+  pagination: PaginationOptions,
 ) => {
-  const tests = await TestModel.find({ classId, isPublished: true });
-  if (tests.length === 0) throw new Error("No tests found for this class");
+  const filter = { classId, isPublished: true };
+  const [tests, totalCount] = await Promise.all([
+    TestModel.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(pagination.skip)
+      .limit(pagination.pageSize),
+    TestModel.countDocuments(filter),
+  ]);
 
   if (role === "participant") {
     const submittedTestIds = new Set(
@@ -82,19 +93,31 @@ export const getTestByClassId = async (
       ).map((testId) => testId.toString()),
     );
 
-    return tests.map((test) => ({
+    const records = tests.map((test) => ({
       ...test.toObject(),
       hasSubmitted: submittedTestIds.has(test._id.toString()),
     }));
+    return createPaginatedResponse(records, totalCount, pagination);
   }
 
-  return tests;
+  return createPaginatedResponse(tests, totalCount, pagination);
 };
 
-export const getTestListByRole = async (userId: string, role: string) => {
+export const getTestListByRole = async (
+  userId: string,
+  role: string,
+  pagination: PaginationOptions,
+) => {
   if (role === "creator") {
-    // returns [] if no tests found (default mongoose behavior)
-    return await TestModel.find({ createdBy: userId });
+    const filter = { createdBy: userId };
+    const [records, totalCount] = await Promise.all([
+      TestModel.find(filter)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(pagination.skip)
+        .limit(pagination.pageSize),
+      TestModel.countDocuments(filter),
+    ]);
+    return createPaginatedResponse(records, totalCount, pagination);
   }
 
   if (role === "participant") {
@@ -104,13 +127,21 @@ export const getTestListByRole = async (userId: string, role: string) => {
 
     const classIds = classes.map((c) => c._id);
 
-    // ✅ optimization: if no classes joined, skip DB call
-    if (classIds.length === 0) return [];
+    if (classIds.length === 0) {
+      return createPaginatedResponse([], 0, pagination);
+    }
 
-    const tests = await TestModel.find({
+    const filter = {
       classId: { $in: classIds },
       isPublished: true,
-    });
+    };
+    const [tests, totalCount] = await Promise.all([
+      TestModel.find(filter)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(pagination.skip)
+        .limit(pagination.pageSize),
+      TestModel.countDocuments(filter),
+    ]);
 
     const submittedTestIds = new Set(
       (
@@ -121,10 +152,11 @@ export const getTestListByRole = async (userId: string, role: string) => {
       ).map((testId) => testId.toString()),
     );
 
-    return tests.map((test) => ({
+    const records = tests.map((test) => ({
       ...test.toObject(),
       hasSubmitted: submittedTestIds.has(test._id.toString()),
     }));
+    return createPaginatedResponse(records, totalCount, pagination);
   }
 
   throw new Error("Invalid role");

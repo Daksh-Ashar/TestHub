@@ -6,15 +6,17 @@ import {
 } from "../Pages/Class/Contexts/classContext";
 import DataGrid from "./DataGrid";
 import { getApiErrorMessage } from "../utils/apiError";
+import type { PaginatedResponse } from "../Types/pagination.type";
 
 export default function ParticipantsTable({ classId }: { classId?: string }) {
   const { fetchParticipants, addParticipant } = useContext(ClassContext)!;
 
-  const [participantData, setParticipantData] = useState<{
-    classId: string;
-    participants: Participant[];
-  } | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [participantData, setParticipantData] =
+    useState<PaginatedResponse<Participant> | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
   const [email, setEmail] = useState("");
@@ -25,11 +27,12 @@ export default function ParticipantsTable({ classId }: { classId?: string }) {
     if (!classId) return;
 
     let cancelled = false;
-    setLoading(true);
-    setFetchError("");
-    void fetchParticipants(classId)
+    void fetchParticipants(classId, page, pageSize)
       .then((data) => {
-        if (!cancelled) setParticipantData({ classId, participants: data });
+        if (!cancelled) {
+          setParticipantData(data);
+          setFetchError("");
+        }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -48,12 +51,9 @@ export default function ParticipantsTable({ classId }: { classId?: string }) {
     return () => {
       cancelled = true;
     };
-  }, [classId, fetchParticipants]);
+  }, [classId, page, pageSize, refreshKey, fetchParticipants]);
 
-  const participants =
-    participantData && participantData.classId === classId
-      ? participantData.participants
-      : [];
+  const participants = participantData?.records ?? [];
 
   const columnDefs = useMemo<ColDef<Participant>[]>(
     () => [
@@ -87,20 +87,9 @@ export default function ParticipantsTable({ classId }: { classId?: string }) {
     setAdding(true);
     setAddError("");
     try {
-      const participant = await addParticipant(classId, email);
-      setParticipantData((current) => {
-        const currentParticipants =
-          current?.classId === classId ? current.participants : [];
-        const exists = currentParticipants.some(
-          (existing) => existing._id === participant._id,
-        );
-        return {
-          classId,
-          participants: exists
-            ? currentParticipants
-            : [...currentParticipants, participant],
-        };
-      });
+      await addParticipant(classId, email);
+      setLoading(true);
+      setRefreshKey((current) => current + 1);
       closeAddForm();
     } catch (err: unknown) {
       setAddError(
@@ -145,22 +134,9 @@ export default function ParticipantsTable({ classId }: { classId?: string }) {
             type="button"
             className="mt-1 underline"
             onClick={() => {
-              if (!classId) return;
               setLoading(true);
               setFetchError("");
-              void fetchParticipants(classId)
-                .then((data) =>
-                  setParticipantData({ classId, participants: data }),
-                )
-                .catch((err: unknown) =>
-                  setFetchError(
-                    getApiErrorMessage(
-                      err,
-                      "Unable to load participants. Please try again.",
-                    ),
-                  ),
-                )
-                .finally(() => setLoading(false));
+              setRefreshKey((current) => current + 1);
             }}
             disabled={loading}
           >
@@ -168,17 +144,31 @@ export default function ParticipantsTable({ classId }: { classId?: string }) {
           </button>
         </div>
       )}
-      {loading && !participantData && (
-        <p role="status" className="mb-2 text-sm text-slate-600">
-          Loading participants...
-        </p>
-      )}
-
       <DataGrid<Participant>
         rowData={participants}
         columnDefs={columnDefs}
         paginationPageSize={20}
         paginationPageSizeSelector={[20, 40, 60]}
+        serverPagination={{
+          page,
+          pageSize,
+          totalCount: participantData?.totalCount ?? 0,
+          loading,
+          error: Boolean(fetchError),
+          disabled: loading || !classId,
+          emptyMessage: "No participants found.",
+          onPageChange: (nextPage) => {
+            setLoading(true);
+            setFetchError("");
+            setPage(nextPage);
+          },
+          onPageSizeChange: (size) => {
+            setLoading(true);
+            setFetchError("");
+            setPageSize(size);
+            setPage(1);
+          },
+        }}
       />
 
       {showAddForm && (
