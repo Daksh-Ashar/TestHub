@@ -137,7 +137,9 @@ export default function TakeTest() {
         return;
       }
       console.error("Questions request failed:", err);
-      setQuestionsError("We couldn't load the questions for this test.");
+      setQuestionsError(
+        "The test couldn't load its questions. Tests are designed for desktop-sized screens, and mobile devices or smaller displays may have limited support. Please try on a desktop or laptop. If you're already using one, check your connection and access, then retry.",
+      );
       setQuestionsStatus("error");
     }
   }, [classId, navigate, testId]);
@@ -267,7 +269,6 @@ export default function TakeTest() {
   return (
     <TestShell maxViolations={3} onForceSubmit={() => handleSubmit("auto")}>
       <div className="flex flex-col gap-5 lg:flex-row">
-
         {/* LEFT - QUESTION */}
         <div className="w-full lg:w-3/5">
           <p className="mb-4 text-lg font-medium">

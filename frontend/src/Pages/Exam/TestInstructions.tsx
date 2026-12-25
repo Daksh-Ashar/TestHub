@@ -6,14 +6,14 @@ export default function TestInstructions() {
 
   const handleStartTest = async () => {
     try {
-        const elem = document.documentElement;
-    try {
-      if (elem.requestFullscreen) {
-        await elem.requestFullscreen();
+      const elem = document.documentElement;
+      try {
+        if (elem.requestFullscreen) {
+          await elem.requestFullscreen();
+        }
+      } catch (err) {
+        console.error("Fullscreen request failed", err);
       }
-    } catch (err) {
-      console.error("Fullscreen request failed", err);
-    }
       navigate(`/participant/classes/${classId}/tests/${testId}`);
     } catch (err) {
       console.error(err);
@@ -22,13 +22,32 @@ export default function TestInstructions() {
   };
 
   return (
-    <div className="flex flex-col gap-5 p-5 md:flex-row">
+    <div className="flex flex-col gap-5 p-3 sm:p-5 md:flex-row">
       {/* ================= LEFT CONTENT ================= */}
-      <div className="max-h-[90vh] flex-[2] overflow-y-auto pr-2.5">
+      <div className="flex-[2] md:max-h-[90vh] md:overflow-y-auto md:pr-2.5">
         <h1 className="mb-4 text-2xl font-semibold">Test Instructions</h1>
 
+        <section
+          aria-labelledby="device-guidance-heading"
+          className="mb-4 rounded-lg border-l-[5px] border-amber-500 bg-amber-50 p-4 text-slate-800"
+        >
+          <h2
+            id="device-guidance-heading"
+            className="mb-2 text-lg font-semibold"
+          >
+            Desktop recommended for taking tests
+          </h2>
+          <p>
+            Tests use fullscreen and monitoring features that may be limited on
+            phones and tablets. For the most reliable experience, take this test
+            on a desktop or laptop.
+          </p>
+        </section>
+
         <section className="mb-4 rounded-lg border-l-[5px] border-[#4a90e2] bg-[#f9f9f9] p-4">
-          <h2 className="mb-2 text-lg font-semibold">📘 General Instructions</h2>
+          <h2 className="mb-2 text-lg font-semibold">
+            📘 General Instructions
+          </h2>
           <ul className="list-disc space-y-1 pl-8">
             <li>Read all questions carefully.</li>
             <li>Use Next/Previous for navigation.</li>
