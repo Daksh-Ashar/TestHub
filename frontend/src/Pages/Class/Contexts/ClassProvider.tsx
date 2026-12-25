@@ -6,6 +6,7 @@ import {
   type ClassContextType,
   type Participant,
 } from "./classContext";
+import type { PaginatedResponse } from "../../../Types/pagination.type";
 
 export const ClassProvider = ({ children }: { children: ReactNode }) => {
   const [classes, setClasses] = useState<Class[]>([]);
@@ -43,11 +44,16 @@ export const ClassProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const fetchParticipants = useCallback(
-    async (classId: string): Promise<Participant[]> => {
+    async (
+      classId: string,
+      page: number,
+      pageSize: number,
+    ): Promise<PaginatedResponse<Participant>> => {
       try {
         setLoading(true);
-        const res = await api.get<Participant[]>(
+        const res = await api.get<PaginatedResponse<Participant>>(
           `/classes/${classId}/participants`,
+          { params: { page, pageSize } },
         );
         return res.data;
       } catch (err) {

@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useState,
-  useContext,
-  useCallback,
-  useMemo,
-  memo,
-} from "react";
+import { useEffect, useState, useContext, useMemo, memo } from "react";
 
 import { useParams, useNavigate } from "react-router-dom";
 
@@ -20,13 +13,22 @@ import ClassInfo from "../../Components/ClassInfo.js";
 import DataGrid from "../../Components/DataGrid.js";
 
 import { ClassContext } from "../Class/Contexts/classContext.js";
+import type { PaginatedResponse } from "../../Types/pagination.type.js";
+import { getApiErrorMessage } from "../../utils/apiError.js";
 
 const ParticipantClassDetails = () => {
   const { classId } = useParams<{ classId: string }>();
 
   const [activeTab, setActiveTab] = useState<"details" | "tests">("details");
 
-  const [tests, setTests] = useState<Test[]>([]);
+  const [testData, setTestData] = useState<PaginatedResponse<Test> | null>(
+    null,
+  );
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [testsLoading, setTestsLoading] = useState(true);
+  const [testsError, setTestsError] = useState("");
 
   const navigate = useNavigate();
 
@@ -41,23 +43,37 @@ const ParticipantClassDetails = () => {
 
   const cls = classes.find((c) => c._id === classId);
 
-  const onTestTabClick = useCallback(() => {
-    setActiveTab("tests");
+  useEffect(() => {
+    if (activeTab !== "tests" || !classId) return;
 
-    const fetchTests = async () => {
-      try {
-        const res = await api.get<Test[]>(`/tests/${classId}`);
+    let cancelled = false;
+    void api
+      .get<PaginatedResponse<Test>>(`/tests/${classId}`, {
+        params: { page, pageSize },
+      })
+      .then((response) => {
+        if (!cancelled) {
+          setTestData(response.data);
+          setTestsError("");
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setTestsError(
+            getApiErrorMessage(err, "Unable to load tests. Please try again."),
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setTestsLoading(false);
+      });
 
-        const published = res.data.filter((t) => t.isPublished === true);
-
-        setTests(published);
-      } catch (err) {
-        console.error(err);
-      }
+    return () => {
+      cancelled = true;
     };
+  }, [activeTab, classId, page, pageSize, refreshKey]);
 
-    if (classId) fetchTests();
-  }, [classId]);
+  const tests = testData?.records ?? [];
 
   const columnDefs = useMemo<ColDef<Test>[]>(
     () => [
@@ -161,7 +177,12 @@ const ParticipantClassDetails = () => {
         </button>
 
         <button
-          onClick={onTestTabClick}
+          onClick={() => {
+            setTestsLoading(true);
+            setTestsError("");
+            setActiveTab("tests");
+            setPage(1);
+          }}
           className={
             activeTab === "tests"
               ? "border-b-[3px] border-blue-600 px-5 py-2.5 text-base font-bold hover:bg-gray-100"
@@ -178,12 +199,51 @@ const ParticipantClassDetails = () => {
         {activeTab === "details" && <ClassInfo classId={classId} />}
 
         {activeTab === "tests" && (
-          <DataGrid<Test>
-            rowData={tests}
-            columnDefs={columnDefs}
-            paginationPageSize={20}
-            paginationPageSizeSelector={[20, 40, 60]}
-          />
+          <>
+            {testsError && (
+              <p role="alert" className="mb-3 text-sm text-red-600">
+                {testsError}{" "}
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => {
+                    setTestsLoading(true);
+                    setTestsError("");
+                    setRefreshKey((current) => current + 1);
+                  }}
+                  disabled={testsLoading}
+                >
+                  Try again
+                </button>
+              </p>
+            )}
+            <DataGrid<Test>
+              rowData={tests}
+              columnDefs={columnDefs}
+              paginationPageSize={20}
+              paginationPageSizeSelector={[20, 40, 60]}
+              serverPagination={{
+                page,
+                pageSize,
+                totalCount: testData?.totalCount ?? 0,
+                loading: testsLoading,
+                error: Boolean(testsError),
+                disabled: testsLoading,
+                emptyMessage: "No tests found for this class.",
+                onPageChange: (nextPage) => {
+                  setTestsLoading(true);
+                  setTestsError("");
+                  setPage(nextPage);
+                },
+                onPageSizeChange: (size) => {
+                  setTestsLoading(true);
+                  setTestsError("");
+                  setPageSize(size);
+                  setPage(1);
+                },
+              }}
+            />
+          </>
         )}
       </div>
     </div>

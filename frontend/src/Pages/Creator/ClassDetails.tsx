@@ -89,9 +89,9 @@ const ClassDetails = () => {
       <div className="bg-white">
         {activeTab === "details" && <ClassInfo classId={classId} />}
         {activeTab === "participants" && (
-          <ParticipantsTable classId={classId} />
+          <ParticipantsTable key={classId} classId={classId} />
         )}
-        {activeTab === "tests" && <TestsTable />}
+        {activeTab === "tests" && <TestsTable key={classId} />}
       </div>
     </div>
   );

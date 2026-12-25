@@ -1,5 +1,9 @@
 import { SubmissionModel } from "../submission/submission.model.js";
 import { TestModel } from "../Exam/test.model.js";
+import {
+  createPaginatedResponse,
+  type PaginationOptions,
+} from "../../utils/pagination.js";
 
 export const getTestResultsForCreator = async (
   testId: string,
@@ -27,13 +31,19 @@ export const getTestResultsForCreator = async (
   return { submissions, avg, max, min };
 };
 
-export const getParticipantResults = async (participantId: string) => {
-  const submissions = await SubmissionModel.find({ participantId }).populate(
-    "testId",
-    "title",
-  );
+export const getParticipantResults = async (
+  participantId: string,
+  pagination: PaginationOptions,
+) => {
+  const filter = { participantId };
+  const [records, totalCount] = await Promise.all([
+    SubmissionModel.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(pagination.skip)
+      .limit(pagination.pageSize)
+      .populate("testId", "title"),
+    SubmissionModel.countDocuments(filter),
+  ]);
 
-  if (!submissions.length) throw new Error("No submissions found");
-
-  return submissions;
+  return createPaginatedResponse(records, totalCount, pagination);
 };

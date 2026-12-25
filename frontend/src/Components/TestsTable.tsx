@@ -8,41 +8,72 @@ import type { Test } from "../Types/test.type";
 import DataGrid from "../Components/DataGrid";
 import TestEditorDialog from "./TestEditorDialog";
 import { getApiErrorMessage } from "../utils/apiError";
+import type { PaginatedResponse } from "../Types/pagination.type";
 
 export default function TestsTable() {
-  const [tests, setTests] = useState<Test[]>([]);
+  const [testData, setTestData] = useState<PaginatedResponse<Test> | null>(
+    null,
+  );
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [editingTest, setEditingTest] = useState<Test | null>(null);
-  const [error, setError] = useState("");
+  const [fetchError, setFetchError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [publishingTestIds, setPublishingTestIds] = useState<string[]>([]);
   const { classId } = useParams();
 
   useEffect(() => {
-    const fetchTests = async () => {
-      try {
-        const res = await api.get(`/tests/${classId}`);
-        setTests(res.data);
-      } catch (err: unknown) {
-        console.error("Fetch class tests failed", err);
-        setError(
-          getApiErrorMessage(err, "Unable to load tests. Please try again."),
-        );
-      }
-    };
+    if (!classId) return;
 
-    if (classId) void fetchTests();
-  }, [classId]);
+    let cancelled = false;
+    void api
+      .get<PaginatedResponse<Test>>(`/tests/${classId}`, {
+        params: { page, pageSize },
+      })
+      .then((response) => {
+        if (!cancelled) {
+          setTestData(response.data);
+          setFetchError("");
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setFetchError(
+            getApiErrorMessage(err, "Unable to load tests. Please try again."),
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [classId, page, pageSize, refreshKey]);
+
+  const tests = testData?.records ?? [];
 
   const handlePublish = useCallback(async (testId: string) => {
-    setError("");
+    setActionError("");
     setPublishingTestIds((current) => [...current, testId]);
     try {
       await api.patch(`/tests/${testId}/publish`);
-      setTests((prev) =>
-        prev.map((t) => (t._id === testId ? { ...t, isPublished: true } : t)),
+      setTestData((current) =>
+        current
+          ? {
+              ...current,
+              records: current.records.map((test) =>
+                test._id === testId ? { ...test, isPublished: true } : test,
+              ),
+            }
+          : current,
       );
     } catch (err: unknown) {
       console.error("Publish test failed", err);
-      setError(getApiErrorMessage(err, "Unable to publish test."));
+      setActionError(getApiErrorMessage(err, "Unable to publish test."));
     } finally {
       setPublishingTestIds((current) => current.filter((id) => id !== testId));
     }
@@ -122,9 +153,26 @@ export default function TestsTable() {
       </div>
 
       {/* Grid */}
-      {error && (
+      {actionError && (
         <p role="alert" className="mb-3 text-sm text-red-600">
-          {error}
+          {actionError}
+        </p>
+      )}
+      {fetchError && (
+        <p role="alert" className="mb-3 text-sm text-red-600">
+          {fetchError}{" "}
+          <button
+            type="button"
+            className="underline"
+            onClick={() => {
+              setLoading(true);
+              setFetchError("");
+              setRefreshKey((current) => current + 1);
+            }}
+            disabled={loading}
+          >
+            Try again
+          </button>
         </p>
       )}
       <DataGrid<Test>
@@ -132,16 +180,41 @@ export default function TestsTable() {
         columnDefs={columnDefs}
         paginationPageSize={20}
         paginationPageSizeSelector={[20, 40, 60]}
+        serverPagination={{
+          page,
+          pageSize,
+          totalCount: testData?.totalCount ?? 0,
+          loading,
+          error: Boolean(fetchError),
+          disabled: loading || !classId,
+          emptyMessage: "No tests found.",
+          onPageChange: (nextPage) => {
+            setLoading(true);
+            setFetchError("");
+            setPage(nextPage);
+          },
+          onPageSizeChange: (size) => {
+            setLoading(true);
+            setFetchError("");
+            setPageSize(size);
+            setPage(1);
+          },
+        }}
       />
       {editingTest && (
         <TestEditorDialog
           test={editingTest}
           onClose={() => setEditingTest(null)}
           onSaved={(updatedTest) => {
-            setTests((current) =>
-              current.map((test) =>
-                test._id === updatedTest._id ? updatedTest : test,
-              ),
+            setTestData((current) =>
+              current
+                ? {
+                    ...current,
+                    records: current.records.map((test) =>
+                      test._id === updatedTest._id ? updatedTest : test,
+                    ),
+                  }
+                : current,
             );
             setEditingTest(null);
           }}
