@@ -29,14 +29,26 @@ const ParticipantClasses = () => {
         </button>
       </div>
 
+      <p className="mb-5 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm leading-5 text-slate-700">
+        Class browsing and joining work on mobile. A desktop or laptop is
+        recommended for taking tests.
+      </p>
+
       {loading ? (
         <p>Loading classes...</p>
       ) : classes.length === 0 && !showJoinForm ? (
         <p>You haven&apos;t joined any classes yet.</p>
       ) : showJoinForm ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-          <section className="w-full max-w-[350px] rounded-md bg-white p-5 shadow-xl">
-            <h3 className="mb-4 text-lg font-semibold">Join a Class</h3>
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="join-class-heading"
+            className="w-full max-w-[350px] rounded-md bg-white p-5 shadow-xl"
+          >
+            <h3 id="join-class-heading" className="mb-4 text-lg font-semibold">
+              Join a Class
+            </h3>
 
             <form onSubmit={handleJoin} className="flex flex-col gap-4">
               <input
