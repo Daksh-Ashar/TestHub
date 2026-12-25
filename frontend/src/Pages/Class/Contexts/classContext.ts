@@ -9,7 +9,7 @@ export interface Class {
 }
 
 export interface Participant {
-  id: number;
+  _id: string;
   name: string;
   email: string;
 }
@@ -21,6 +21,7 @@ export interface ClassContextType {
   loading: boolean;
   fetchClasses: () => Promise<void>;
   fetchParticipants: (classId: string) => Promise<Participant[]>;
+  addParticipant: (classId: string, email: string) => Promise<Participant>;
   createClass: (name: string, description: string) => Promise<void>;
 }
 

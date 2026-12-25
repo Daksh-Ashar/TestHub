@@ -3,9 +3,25 @@ import * as TestService from "./test.service.js";
 import type { AuthRequest } from "../../middlewares/authMiddlewares.js";
 import type { AuthenticatedRequestWithBody } from "../../types/express.js";
 import type { UserPayload } from "../../types/express.js";
-import type { CreateTestBody } from "../../constants/roles.js";
+import type { CreateTestBody, UpdateTestBody } from "../../constants/roles.js";
 import { Types } from "mongoose";
 import { respondWithError } from "../../utils/errorResponse.js";
+
+const sanitizePlainText = (value: string) =>
+  value
+    .replace(/<[^>]*>/g, "")
+    .split("")
+    .filter((character) => {
+      const code = character.charCodeAt(0);
+      return (
+        code === 9 ||
+        code === 10 ||
+        code === 13 ||
+        (code >= 32 && (code < 127 || code > 159))
+      );
+    })
+    .join("")
+    .trim();
 
 export const createTest = async (
   req: AuthenticatedRequestWithBody<CreateTestBody, UserPayload>,
@@ -40,6 +56,54 @@ export const publishTest = async (
     res.json(test);
   } catch (error: unknown) {
     return respondWithError(res, error, "Publishing test failed");
+  }
+};
+
+export const updateTest = async (
+  req: AuthenticatedRequestWithBody<UpdateTestBody, UserPayload>,
+  res: Response,
+) => {
+  try {
+    const { testId } = req.params;
+    const { title, description, duration } = req.body;
+    if (typeof testId !== "string" || !testId) {
+      res.status(400).json({ message: "Test ID is required" });
+      return;
+    }
+
+    if (
+      typeof title !== "string" ||
+      typeof description !== "string" ||
+      typeof duration !== "number" ||
+      !Number.isFinite(duration) ||
+      duration <= 0
+    ) {
+      res.status(400).json({ message: "Enter a title and valid duration." });
+      return;
+    }
+
+    const sanitizedTitle = sanitizePlainText(title);
+    const sanitizedDescription = sanitizePlainText(description);
+    if (!sanitizedTitle) {
+      res.status(400).json({ message: "Test name is required." });
+      return;
+    }
+    if (sanitizedTitle.length > 200 || sanitizedDescription.length > 500) {
+      res.status(400).json({
+        message:
+          "Test name must be 200 characters or fewer and description must be 500 characters or fewer.",
+      });
+      return;
+    }
+
+    const test = await TestService.updateTest(testId, req.user.userId, {
+      title: sanitizedTitle,
+      description: sanitizedDescription,
+      duration,
+    });
+    res.json(test);
+  } catch (error: unknown) {
+    return respondWithError(res, error, "Updating test failed");
   }
 };
 

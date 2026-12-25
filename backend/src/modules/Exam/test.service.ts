@@ -46,6 +46,24 @@ export const publishTest = async (testId: string, creatorId: string) => {
   return test;
 };
 
+export const updateTest = async (
+  testId: string,
+  creatorId: string,
+  updates: { title: string; description: string; duration: number },
+) => {
+  const test = await TestModel.findById(testId);
+  if (!test) throw new Error("Test not found");
+  if (test.createdBy.toString() !== creatorId)
+    throw new Error("Not authorized");
+
+  test.title = updates.title.trim();
+  test.description = updates.description.trim();
+  test.duration = updates.duration;
+  await test.save();
+
+  return test;
+};
+
 export const getTestByClassId = async (
   classId: string,
   userId: string,

@@ -24,6 +24,14 @@ const publicMessages = new Map<string, { statusCode: number; message: string }>(
       { statusCode: 404, message: "No questions found for this test" },
     ],
     ["User not found", { statusCode: 404, message: "User not found" }],
+    [
+      "Participant not found",
+      {
+        statusCode: 404,
+        message:
+          "Participant not found. They need a participant account before they can be added.",
+      },
+    ],
     ["Not authorized", { statusCode: 403, message: "Not authorized" }],
     [
       "Not authorized for this class",
