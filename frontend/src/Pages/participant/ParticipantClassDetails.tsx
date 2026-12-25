@@ -104,26 +104,24 @@ const ParticipantClassDetails = () => {
           const test = params.data;
           if (!test) return null;
 
-          if (test.hasSubmitted) {
-            return (
-              <span className="block w-full text-center font-medium text-green-700">
-                Submitted
-              </span>
-            );
-          }
-
           return (
-            <button
-              type="button"
-              className="border-0 bg-transparent font-bold text-blue-800 hover:underline"
-              onClick={() =>
-                navigate(
-                  `/participant/classes/${classId}/tests/${test._id}/instructions`,
-                )
-              }
-            >
-              Start Test
-            </button>
+            <div className="flex h-full w-full items-center justify-center">
+              {test.hasSubmitted ? (
+                <span className="font-medium text-green-700">Submitted</span>
+              ) : (
+                <button
+                  type="button"
+                  className="border-0 bg-transparent font-bold text-blue-800 hover:underline"
+                  onClick={() =>
+                    navigate(
+                      `/participant/classes/${classId}/tests/${test._id}/instructions`,
+                    )
+                  }
+                >
+                  Start Test
+                </button>
+              )}
+            </div>
           );
         },
       },

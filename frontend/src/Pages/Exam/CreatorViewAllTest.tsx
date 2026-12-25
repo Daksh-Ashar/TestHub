@@ -72,7 +72,8 @@ const CreatorViewAllTest = () => {
             <span>Published</span>
           ) : (
             <button
-              className="rounded bg-gradient-to-r from-[#073A7C] via-[#1767AD] to-[#255B8E] px-4 py-2 font-medium text-white shadow-md transition hover:-translate-y-px hover:shadow-lg"
+              type="button"
+              className="inline-flex h-10 w-10 items-center justify-center rounded bg-gradient-to-r from-[#073A7C] via-[#1767AD] to-[#255B8E] text-white shadow-md transition hover:-translate-y-px hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
               aria-label="Edit test"
               title="Edit test"
               onClick={() => setEditingTest(test)}
@@ -81,7 +82,7 @@ const CreatorViewAllTest = () => {
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
-                className="inline-block h-4 w-4"
+                className="h-4 w-4"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
@@ -98,7 +99,7 @@ const CreatorViewAllTest = () => {
 
   return (
     <div>
-      <h2>Creator View All Tests</h2>
+      <h2 className="mb-5 text-2xl font-semibold text-black">Tests</h2>
 
       {error && (
         <p role="alert" className="mb-3 text-sm text-red-600">
