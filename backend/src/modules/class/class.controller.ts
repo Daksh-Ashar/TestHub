@@ -6,15 +6,57 @@ import type { AuthenticatedRequestWithBody } from "../../types/express.js";
 import type { UserPayload } from "../../types/express.js";
 import { respondWithError } from "../../utils/errorResponse.js";
 
+const MAX_CLASS_NAME_LENGTH = 200;
+const MAX_DESCRIPTION_LENGTH = 500;
+
 export class ClassController {
   static async createClass(
     req: AuthenticatedRequestWithBody<CreateClassBody, UserPayload>,
     res: Response,
   ) {
     try {
-      const { name, description } = req.body;
+      const name: unknown = req.body?.name;
+      const description: unknown = req.body?.description;
+
+      if (typeof name !== "string") {
+        res.status(400).json({ message: "Class name is required" });
+        return;
+      }
+
+      if (description !== undefined && typeof description !== "string") {
+        res.status(400).json({ message: "Description must be text" });
+        return;
+      }
+
+      const trimmedName = name.trim();
+      const trimmedDescription =
+        typeof description === "string" ? description.trim() : "";
+
+      if (!trimmedName) {
+        res.status(400).json({ message: "Class name cannot be blank" });
+        return;
+      }
+
+      if (trimmedName.length > MAX_CLASS_NAME_LENGTH) {
+        res.status(400).json({
+          message: `Class name must be ${MAX_CLASS_NAME_LENGTH} characters or fewer`,
+        });
+        return;
+      }
+
+      if (trimmedDescription.length > MAX_DESCRIPTION_LENGTH) {
+        res.status(400).json({
+          message: `Description must be ${MAX_DESCRIPTION_LENGTH} characters or fewer`,
+        });
+        return;
+      }
+
       const creatorId = new Types.ObjectId(req.user.userId);
-      const cls = await ClassService.createClass(name, description, creatorId);
+      const cls = await ClassService.createClass(
+        trimmedName,
+        trimmedDescription,
+        creatorId,
+      );
       res.status(201).json(cls);
     } catch (err: unknown) {
       return respondWithError(res, err, "Creating class failed");

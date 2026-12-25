@@ -28,8 +28,8 @@ export class ClassService {
     for (let attempt = 0; attempt < JOIN_CODE_GENERATION_ATTEMPTS; attempt++) {
       try {
         return await ClassModel.create({
-          name,
-          description,
+          name: name.trim(),
+          description: description.trim(),
           creatorId,
           participants: [],
           joinCode: generateJoinCode(),
