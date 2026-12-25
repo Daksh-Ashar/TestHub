@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import { randomInt } from "node:crypto";
 import { ROLES } from "../../constants/roles.js";
 import type { Role } from "../../constants/roles.js";
+import { User } from "../user/User.js";
 
 const JOIN_CODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 const JOIN_CODE_LENGTH = 6;
@@ -91,5 +92,32 @@ export class ClassService {
       throw new Error("Not authorized to view participants of this class");
     }
     return cls.participants;
+  }
+
+  static async addParticipant(
+    creatorId: mongoose.Types.ObjectId,
+    classId: string,
+    email: string,
+  ) {
+    const cls = await ClassModel.findById(classId);
+    if (!cls) throw new Error("Class not found");
+    if (!cls.creatorId.equals(creatorId)) throw new Error("Not authorized");
+
+    const participant = await User.findOne({
+      email: email.trim().toLowerCase(),
+      role: ROLES.PARTICIPANT,
+    }).select("_id name email");
+    if (!participant) throw new Error("Participant not found");
+
+    await ClassModel.updateOne(
+      { _id: cls._id },
+      { $addToSet: { participants: participant._id } },
+    );
+
+    return {
+      _id: participant._id,
+      name: participant.name,
+      email: participant.email,
+    };
   }
 }

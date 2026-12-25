@@ -83,4 +83,33 @@ export class ClassController {
       return respondWithError(res, err, "Fetching participants failed");
     }
   }
+
+  static async addParticipant(
+    req: AuthenticatedRequestWithBody<{ email: string }, UserPayload>,
+    res: Response,
+  ) {
+    try {
+      const { classId } = req.params;
+      const email: unknown = req.body?.email;
+
+      if (typeof classId !== "string" || !classId) {
+        res.status(400).json({ message: "Class ID is required" });
+        return;
+      }
+
+      if (typeof email !== "string" || !email.trim()) {
+        res.status(400).json({ message: "Participant email is required" });
+        return;
+      }
+
+      const participant = await ClassService.addParticipant(
+        new Types.ObjectId(req.user.userId),
+        classId,
+        email,
+      );
+      res.status(201).json(participant);
+    } catch (err: unknown) {
+      return respondWithError(res, err, "Adding participant failed");
+    }
+  }
 }

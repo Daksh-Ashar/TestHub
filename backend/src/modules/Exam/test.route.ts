@@ -11,37 +11,42 @@ router.post(
   "/",
   protect,
   requireRole([ROLES.CREATOR]),
-  wrapAsync(TestController.createTest)
+  wrapAsync(TestController.createTest),
 );
 
 router.patch(
   "/:testId/publish",
   protect,
   requireRole([ROLES.CREATOR]),
-  wrapAsync(TestController.publishTest)
+  wrapAsync(TestController.publishTest),
+);
+
+router.patch(
+  "/:testId",
+  protect,
+  requireRole([ROLES.CREATOR]),
+  wrapAsync(TestController.updateTest),
 );
 
 router.get(
   "/testList",
   protect,
   requireRole([ROLES.CREATOR, ROLES.PARTICIPANT]),
-  wrapAsync(TestController.getTestListByRole)
+  wrapAsync(TestController.getTestListByRole),
 );
 
 router.get(
   "/:classId",
   protect,
   requireRole([ROLES.CREATOR, ROLES.PARTICIPANT]),
-  wrapAsync(TestController.getTestByClassId)
+  wrapAsync(TestController.getTestByClassId),
 );
 
 router.get(
   "/:testId/info",
   protect,
   requireRole([ROLES.CREATOR, ROLES.PARTICIPANT]),
-  wrapAsync(TestController.getBasicInfoByTestId)
+  wrapAsync(TestController.getBasicInfoByTestId),
 );
-
-
 
 export default router;

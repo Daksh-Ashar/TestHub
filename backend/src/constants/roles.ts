@@ -22,6 +22,12 @@ export interface CreateTestBody {
   duration: number; // in minutes
 }
 
+export interface UpdateTestBody {
+  title: string;
+  description: string;
+  duration: number;
+}
+
 export interface AddQuestionBody {
   testId: string;
   questionText: string;

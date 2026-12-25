@@ -45,5 +45,11 @@ router.get(
   requireRole([ROLES.CREATOR]),
   wrapAsync(ClassController.getParticipants),
 );
+router.post(
+  "/:classId/participants",
+  protect,
+  requireRole([ROLES.CREATOR]),
+  wrapAsync(ClassController.addParticipant),
+);
 
 export default router;

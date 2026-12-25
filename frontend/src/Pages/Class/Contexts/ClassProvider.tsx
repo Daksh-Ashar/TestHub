@@ -52,9 +52,25 @@ export const ClassProvider = ({ children }: { children: ReactNode }) => {
         return res.data;
       } catch (err) {
         console.error("Fetch participants failed", err);
-        return [];
+        throw err;
       } finally {
         setLoading(false);
+      }
+    },
+    [],
+  );
+
+  const addParticipant = useCallback(
+    async (classId: string, email: string): Promise<Participant> => {
+      try {
+        const res = await api.post<Participant>(
+          `/classes/${classId}/participants`,
+          { email },
+        );
+        return res.data;
+      } catch (err) {
+        console.error("Add participant failed", err);
+        throw err;
       }
     },
     [],
@@ -69,6 +85,7 @@ export const ClassProvider = ({ children }: { children: ReactNode }) => {
       fetchClasses,
       createClass,
       fetchParticipants,
+      addParticipant,
     }),
     [
       classes,
@@ -78,6 +95,7 @@ export const ClassProvider = ({ children }: { children: ReactNode }) => {
       fetchClasses,
       createClass,
       fetchParticipants,
+      addParticipant,
     ],
   );
 
